@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Buildery Studio Lite</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+
+<div id="topbar">
+  <button class="tbtn" onclick="stNew()">📄 Baru</button>
+  <button class="tbtn" onclick="stSave()">💾 Simpan</button>
+  <button class="tbtn" onclick="stLoad()">📂 Muat</button>
+  <button class="tbtn" onclick="stExport()">⬇ Export</button>
+  <button class="tbtn" onclick="stImportPrompt()">⬆ Import</button>
+  <button class="tbtn play" id="btnPlay" onclick="stTogglePlay()">▶ Play</button>
+  <span id="stTitle">Buildery Studio Lite</span>
+</div>
+
+<div id="tools">
+  <button class="tool on" data-tool="select" onclick="stSetTool('select')">🖱<br>Select</button>
+  <button class="tool" data-tool="move" onclick="stSetTool('move')">✥<br>Move</button>
+  <button class="tool" data-tool="rotate" onclick="stSetTool('rotate')">↻<br>Rotate</button>
+  <button class="tool" data-tool="scale" onclick="stSetTool('scale')">⤢<br>Scale</button>
+  <span class="sep"></span>
+  <button class="tool" onclick="stAddPart('box')">🧊<br>Part</button>
+  <button class="tool" onclick="stAddPart('sphere')">⚪<br>Bola</button>
+  <button class="tool" onclick="stAddPart('cylinder')">🛢<br>Silinder</button>
+  <button class="tool" onclick="stAddPart('cone')">🔺<br>Kerucut</button>
+  <button class="tool" onclick="stAddPart('stud')">⚙<br>Stud</button>
+  <button class="tool" onclick="stAddFolder()">📁<br>Folder</button>
+  <span class="sep"></span>
+  <button class="tool" onclick="stCopy()">📋<br>Copy</button>
+  <button class="tool" onclick="stPaste()">📄<br>Paste</button>
+  <button class="tool" onclick="stDup()">📑<br>Dupli</button>
+  <button class="tool" onclick="stDelete()">🗑<br>Hapus</button>
+  <button class="tool" onclick="stGroup()">📦<br>Group</button>
+  <button class="tool" onclick="stWeld()">🔗<br>Weld</button>
+</div>
+
+<div id="body">
+  <div id="left">
+    <div class="phead">Explorer</div>
+    <div id="explorer"></div>
+  </div>
+  <div id="center">
+    <canvas id="stc"></canvas>
+    <div id="playUI" class="hide">
+      <div id="joy"><div id="knob"></div></div>
+      <button id="bJump">⤒</button>
+      <div id="playHint">Tap part buat jalanin script-nya</div>
+    </div>
+  </div>
+  <div id="right">
+    <div class="phead">Properties</div>
+    <div id="props"><span class="muted">Pilih part dulu</span></div>
+    <div class="phead" style="margin-top:8px">Script (JS)</div>
+    <textarea id="scriptBox" placeholder="// jalan waktu part diklik saat Play&#10;// self.color='#ff0000';&#10;// self.spin=2;&#10;// print('halo');"></textarea>
+    <button class="tbtn" style="width:100%;margin-top:4px" onclick="stSaveScript()">💾 Simpan Script</button>
+  </div>
+</div>
+
+<div id="output">
+  <div class="phead">📤 Output</div>
+  <div id="outLog"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="studio.js"></script>
+</body></html>
