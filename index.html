@@ -2,75 +2,224 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Buildery Studio Lite</title>
-<link rel="stylesheet" href="studio.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RoxBox</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:Arial,sans-serif}
+body{margin:0;background:#0b0d12;color:#fff;overflow-x:hidden;user-select:none}
+.hide{display:none!important}
+button,input,select,textarea{font-size:14px;padding:9px 12px;border-radius:10px;border:1px solid #2a2f3d;background:#1b1f2a;color:#fff;outline:none}
+.btn{background:#2f6bff;border:0;font-weight:bold;cursor:pointer}
+.btn.blue{background:#2f6bff}.btn.green{background:#18a957}.btn.red{background:#e53935}.btn.gray{background:#262b38}.btn.gold{background:#e69a00}
+.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.card{background:#161922;border:1px solid #262b38;border-radius:14px;padding:12px;margin:10px}
+.row{display:flex;align-items:center;gap:8px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.muted{color:#8b93a7;font-size:12px}
+.rox{color:#00d4ff;font-weight:bold}
+#loginScreen{position:fixed;inset:0;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 15%,#12233d,#07090e)}
+#loginScreen h1{font-size:38px;margin:0;letter-spacing:3px;color:#8ff3ff}
+#authBox{width:100%;max-width:360px;margin-top:16px}
+#authBox input,#authBox select{width:100%;margin-bottom:8px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;background:#1b1f2a;color:#8b93a7}
+.tabs button.on{background:#2f6bff;color:#fff}
+#topBar{position:fixed;top:0;left:0;right:0;height:54px;background:#10131a;border-bottom:1px solid #222736;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:90}
+#topBar .logo{font-size:20px;font-weight:bold}
+#topBar .pill{background:#1b1f2a;border:1px solid #2a2f3d;border-radius:20px;padding:5px 10px;font-size:13px}
+.icon-btn{background:#1b1f2a;border:1px solid #2a2f3d;color:#fff;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;padding:0}
+#main{padding-top:56px;padding-bottom:66px;min-height:100vh}
+.sec-title{font-size:17px;font-weight:bold;margin:12px 12px 6px;display:flex;justify-content:space-between;align-items:center}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding:4px 12px 8px}
+.gcard{width:132px;flex:0 0 auto;cursor:pointer}
+.gcard img{width:132px;height:88px;object-fit:cover;border-radius:10px;background:#1b2436;display:block}
+.gcard .gt{font-size:12px;font-weight:bold;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .gm{font-size:11px;color:#8b93a7;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 12px}
+.friend-scroll{display:flex;gap:14px;overflow-x:auto;padding:6px 12px 10px}
+.f-circle{flex:0 0 auto;width:68px;text-align:center;cursor:pointer}
+.f-ava{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#3a6ea5,#1b2b44);border:2px solid #2a3550;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;color:#fff;margin:0 auto 5px;position:relative}
+.f-online{position:absolute;bottom:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#00e676;border:2px solid #10131a}
+.f-name{font-size:11px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-playing{font-size:10px;color:#8b93a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vDetail{padding:8px 12px 90px}
+#dThumb{width:100%;height:190px;object-fit:cover;border-radius:14px;background:#162033;display:block}
+#vDetail h2{margin:10px 0 4px;font-size:20px}
+.stat-row{display:flex;gap:8px;margin:10px 0;overflow-x:auto}
+.stat{background:#1b1f2a;border:1px solid #2a2f3d;border-radius:12px;padding:8px 12px;font-size:12px;white-space:nowrap}
+#playBar{position:fixed;bottom:66px;left:0;right:0;padding:8px 12px;background:linear-gradient(transparent,#0b0d12 40%);z-index:80;display:flex;gap:8px}
+#playBar .play-big{flex:1;height:48px;font-size:18px;background:#2f6bff;border:0;border-radius:12px;font-weight:bold}
+#avCanvasWrap{position:relative;height:280px;background:radial-gradient(circle at 50% 40%,#dfe8f5,#b9c7dd);margin:8px 10px;border-radius:16px;overflow:hidden}
+#avc{width:100%;height:100%;display:block}
+#avCanvasWrap .top-tabs{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;background:#fff;border-radius:20px;padding:3px}
+#avCanvasWrap .top-tabs button{border:0;background:transparent;color:#555;padding:6px 14px;font-size:12px;border-radius:16px;font-weight:bold}
+#avCanvasWrap .top-tabs button.on{background:#d8dee9;color:#111}
+.slots{display:flex;gap:8px;overflow-x:auto;padding:6px 12px}
+.slot{flex:0 0 auto;width:68px;text-align:center;font-size:11px;color:#8b93a7}
+.slot .box{width:68px;height:68px;border-radius:12px;background:#1b1f2a;border:2px solid #2a2f3d;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:4px}
+.slot.on .box{border-color:#fff}
+.item-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 12px}
+.item-box{background:#1b1f2a;border:1px solid #2a2f3d;border-radius:12px;padding:8px;text-align:center;font-size:11px}
+.item-box .ic{font-size:26px;margin-bottom:4px}
+#nav{position:fixed;bottom:0;left:0;right:0;height:62px;background:#10131a;border-top:1px solid #222736;display:flex;z-index:95}
+#nav button{flex:1;background:none;border:0;color:#8b93a7;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#nav button.on{color:#fff}
+#nav button .ic{font-size:19px}
+#drawer{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:none}
+#drawer.on{display:block}
+#drawerPanel{position:absolute;top:0;left:0;bottom:0;width:82%;max-width:310px;background:#11141c;padding:16px;overflow-y:auto}
+.dr-user{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dr-ava{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#8ff3ff,#2f6bff);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#07111f}
+.dr-menu div{display:flex;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #1b1f2a;font-size:14px;cursor:pointer}
+.dr-menu div .badge{margin-left:auto;background:#2f6bff;color:#fff;border-radius:12px;padding:1px 7px;font-size:11px}
+#modal{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:14px}
+#modal.on{display:flex}
+#modalBox{background:#151923;border:1px solid #2a2f3d;border-radius:16px;padding:14px;width:100%;max-width:360px;max-height:86vh;overflow-y:auto}
+#vStudio{position:fixed;inset:0;z-index:200;background:#0c0f15;display:flex;flex-direction:column}
+#stTop{height:46px;background:#d8dbe0;color:#111;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;font-weight:bold;overflow-x:auto}
+#stTop button{background:#f2f3f5;color:#111;border:1px solid #aaa;padding:5px 8px;font-size:11px;border-radius:6px;white-space:nowrap}
+#stTool{display:flex;gap:4px;background:#e6e7ea;padding:5px 8px;overflow-x:auto;border-bottom:1px solid #bbb}
+#stTool button{display:flex;flex-direction:column;align-items:center;font-size:10px;padding:5px 8px;background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;min-width:54px}
+#stBody{flex:1;display:flex;overflow:hidden}
+#stLeft{width:108px;background:#171a22;border-right:1px solid #262b38;overflow-y:auto;padding:6px}
+#stCenter{flex:1;position:relative;background:#1b2230}
+#stCenter canvas{width:100%;height:100%;display:block}
+#stRight{width:130px;background:#171a22;border-left:1px solid #262b38;overflow-y:auto;padding:6px;font-size:11px}
+#stProps input,#stProps select{width:100%;padding:4px;font-size:11px;margin-bottom:4px}
+.part-row{background:#202533;border:1px solid #2a2f3d;border-radius:6px;padding:5px;margin-bottom:4px;font-size:11px;cursor:pointer}
+.part-row.sel{border-color:#2f6bff;background:#1b2d55}
+#vGame{position:fixed;inset:0;z-index:210;background:#000}
+#gc{width:100%;height:100%;display:block;touch-action:none}
+#gameUI{position:absolute;inset:0;pointer-events:none}
+#gameUI button,#joy,#chatWrap{pointer-events:auto}
+#joy{position:absolute;left:20px;bottom:26px;width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);touch-action:none}
+#knob{position:absolute;left:38px;top:38px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85)}
+#bJ{position:absolute;right:22px;bottom:44px;width:76px;height:76px;border-radius:50%;font-size:28px;background:rgba(255,255,255,.72);color:#111;border:2px solid #fff}
+#gTop{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between}
+#chatWrap{position:absolute;left:8px;top:50px;width:190px}
+#chatBox{max-height:130px;overflow-y:auto;font-size:12px;background:rgba(0,0,0,.45);border-radius:8px;padding:5px;margin-bottom:4px}
+#chatInput{width:100%;padding:5px;font-size:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25)}
+#ov{position:fixed;inset:0;z-index:450;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;text-align:center}
+#ov.on{display:flex}
+</style>
 </head>
 <body>
 
-<div id="topbar">
-  <button class="tbtn" onclick="stNew()">📄 Baru</button>
-  <button class="tbtn" onclick="stSave()">💾 Simpan</button>
-  <button class="tbtn" onclick="stLoad()">📂 Muat</button>
-  <button class="tbtn" onclick="stExport()">⬇ Export</button>
-  <button class="tbtn" onclick="stImportPrompt()">⬆ Import</button>
-  <button class="tbtn play" id="btnPlay" onclick="stTogglePlay()">▶ Play</button>
-  <span id="stTitle">Buildery Studio Lite</span>
-</div>
-
-<div id="tools">
-  <button class="tool on" data-tool="select" onclick="stSetTool('select')">🖱<br>Select</button>
-  <button class="tool" data-tool="move" onclick="stSetTool('move')">✥<br>Move</button>
-  <button class="tool" data-tool="rotate" onclick="stSetTool('rotate')">↻<br>Rotate</button>
-  <button class="tool" data-tool="scale" onclick="stSetTool('scale')">⤢<br>Scale</button>
-  <span class="sep"></span>
-  <button class="tool" onclick="stAddPart('box')">🧊<br>Part</button>
-  <button class="tool" onclick="stAddPart('sphere')">⚪<br>Bola</button>
-  <button class="tool" onclick="stAddPart('cylinder')">🛢<br>Silinder</button>
-  <button class="tool" onclick="stAddPart('cone')">🔺<br>Kerucut</button>
-  <button class="tool" onclick="stAddPart('stud')">⚙<br>Stud</button>
-  <button class="tool" onclick="stAddFolder()">📁<br>Folder</button>
-  <span class="sep"></span>
-  <button class="tool" onclick="stCopy()">📋<br>Copy</button>
-  <button class="tool" onclick="stPaste()">📄<br>Paste</button>
-  <button class="tool" onclick="stDup()">📑<br>Dupli</button>
-  <button class="tool" onclick="stDelete()">🗑<br>Hapus</button>
-  <button class="tool" onclick="stGroup()">📦<br>Group</button>
-  <button class="tool" onclick="stWeld()">🔗<br>Weld</button>
-</div>
-
-<div id="body">
-  <div id="left">
-    <div class="phead">Explorer</div>
-    <div id="explorer"></div>
+<div id="loginScreen">
+  <h1>ROXBOX</h1>
+  <div id="authBox" class="card">
+    <div class="tabs"><button id="tabLogin" class="on" onclick="showAuth('login')">Masuk</button><button id="tabReg" onclick="showAuth('reg')">Daftar</button></div>
+    <div id="loginForm"><input id="liName" placeholder="Nama Akun"><input id="liPass" type="password" placeholder="Password"><button class="btn blue" style="width:100%" onclick="doLogin()">▶ Masuk</button></div>
+    <div id="regForm" class="hide"><input id="rgName" placeholder="Nama Akun"><input id="rgPass" type="password" placeholder="Password (min 6)"><select id="rgGender"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select><button class="btn blue" style="width:100%" onclick="doRegister()">✨ Daftar</button></div>
+    <button class="btn gold" style="width:100%;margin-top:8px" onclick="doGuest()">👤 Main sebagai Guest</button>
   </div>
-  <div id="center">
-    <canvas id="stc"></canvas>
-    <div id="playUI" class="hide">
-      <div id="joy"><div id="knob"></div></div>
-      <button id="bJump">⤒</button>
-      <div id="playHint">Tap part buat jalanin script-nya</div>
+</div>
+
+<div id="topBar" class="hide">
+  <div class="row"><button class="icon-btn" onclick="toggleDrawer()">☰</button><span class="logo" id="topTitle">Teratas</span></div>
+  <div class="row"><button class="icon-btn" onclick="focusSearch()">🔍</button><span class="pill">⬡ <span id="rx" class="rox">0</span></span></div>
+</div>
+
+<div id="main" class="hide">
+  <div id="vHome">
+    <div class="card row" style="margin:6px 12px"><input id="searchGame" placeholder="Cari game..." style="flex:1" oninput="renderGames()"><button class="btn green sm" onclick="openPublishModal()">+ Publish</button></div>
+    <div class="sec-title"><span>👥 Teman</span><span class="muted" id="friendCountLabel">0</span></div>
+    <div class="friend-scroll" id="homeFriends"></div>
+    <div class="sec-title"><span>Tren Teratas</span></div>
+    <div class="hscroll" id="trendRow"></div>
+    <div class="sec-title"><span>Paling Banyak Dimainkan</span></div>
+    <div class="grid2" id="gameList"></div>
+  </div>
+
+  <div id="vDetail" class="hide">
+    <button class="btn gray sm" onclick="go('home')">← Kembali</button>
+    <img id="dThumb">
+    <h2 id="dName">-</h2>
+    <div class="muted" id="dCreator">-</div>
+    <div class="stat-row"><div class="stat" id="dRating">👍 0%</div><div class="stat" id="dActive">👥 0 aktif</div><div class="stat" id="dVisits">👁 0 kunjungan</div></div>
+    <h3 style="margin:10px 0 4px">Deskripsi</h3><div id="dDesc" style="font-size:13px;color:#cfd6e6"></div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="btn gold sm" style="flex:1" onclick="promoteGame()">🚀 Promosi Bot</button><button class="btn gray sm" style="flex:1" onclick="findServer()">🔄 Cari Server</button></div>
+  </div>
+
+  <div id="vAvatar" class="hide">
+    <div id="avCanvasWrap">
+      <div class="top-tabs"><button class="on" id="avTabMarket" onclick="avTab('market')">Marketplace</button><button id="avTabCustom" onclick="avTab('custom')">Kustomisasi</button></div>
+      <canvas id="avc"></canvas>
+    </div>
+    <div class="slots">
+      <div class="slot on" onclick="setSlot('Kepala')"><div class="box">🎩</div>Kepala</div>
+      <div class="slot" onclick="setSlot('Wajah')"><div class="box">👓</div>Wajah</div>
+      <div class="slot" onclick="setSlot('Belakang')"><div class="box">🦋</div>Belakang</div>
+      <div class="slot" onclick="setSlot('Pinggang')"><div class="box">🎒</div>Pinggang</div>
+    </div>
+    <div class="item-grid" id="shop"></div>
+  </div>
+
+  <div id="vChat" class="hide">
+    <div class="card"><h3 style="margin:0 0 8px">👥 Teman</h3><div class="row" style="margin-bottom:8px"><input id="friendName" placeholder="Nama teman" style="flex:1"><button class="btn blue sm" onclick="addFriend()">➕</button></div><div id="notifList"></div><div id="friendList" style="margin-top:8px"></div></div>
+  </div>
+</div>
+
+<div id="playBar" class="hide"><button class="btn play-big" onclick="playSelected()">▶ Play</button></div>
+
+<div id="nav" class="hide">
+  <button class="on" id="navHome" onclick="go('home')"><span class="ic">🏠</span>Beranda</button>
+  <button id="navAv" onclick="go('avatar')"><span class="ic">🧍</span>Avatar</button>
+  <button id="navChat" onclick="go('chat')"><span class="ic">💬</span>Chat</button>
+  <button id="navStudio" onclick="openStudioLink()"><span class="ic">🛠</span>Buat</button>
+</div>
+
+<div id="drawer" onclick="if(event.target===this)toggleDrawer()">
+  <div id="drawerPanel">
+    <div class="dr-user"><div class="dr-ava" id="drAva">R</div><div><div style="font-weight:bold" id="drName">-</div><div class="muted" id="drUser">@-</div></div></div>
+    <div class="card between" style="margin:0 0 10px"><span>⬡ <b id="drRx">0</b></span><button class="btn gray sm" onclick="openRoxutModal()">+ Roxut</button></div>
+    <div class="dr-menu">
+      <div onclick="go('home');toggleDrawer()">🔖 Favorit</div>
+      <div onclick="go('chat');toggleDrawer()">👥 Teman <span class="badge" id="drFriendCount">0</span></div>
+      <div onclick="go('avatar');toggleDrawer()">🎒 Inventaris</div>
+      <div onclick="openProfileModal()">👤 Edit Profil</div>
+      <div onclick="doLogout()">🚪 Log out</div>
     </div>
   </div>
-  <div id="right">
-    <div class="phead">Properties</div>
-    <div id="props"><span class="muted">Pilih part dulu</span></div>
-    <div class="phead" style="margin-top:8px">Script (JS)</div>
-    <textarea id="scriptBox" placeholder="// jalan waktu part diklik saat Play&#10;// self.color='#ff0000';&#10;// self.spin=2;&#10;// print('halo');"></textarea>
-    <button class="tbtn" style="width:100%;margin-top:4px" onclick="stSaveScript()">💾 Simpan Script</button>
+</div>
+
+<div id="modal" onclick="if(event.target===this)closeModal()"><div id="modalBox"></div></div>
+<div id="ov"><div id="adv">IKLAN</div><h2 id="cd"></h2><button class="btn red" onclick="skipAd()">✖ Skip</button></div>
+
+<div id="vGame" class="hide">
+  <canvas id="gc"></canvas>
+  <div id="gameUI">
+    <div id="gTop"><button class="btn gray sm" onclick="stopGame()">← Keluar</button><button class="btn gray sm" onclick="resetChar()">⟲ Reset</button></div>
+    <div id="chatWrap"><div id="chatBox"></div><input id="chatInput" placeholder="Chat..." onkeydown="if(event.key==='Enter')sendGameChat()"></div>
+    <div id="joy"><div id="knob"></div></div><button id="bJ">⤒</button>
   </div>
 </div>
 
-<div id="output">
-  <div class="phead">📤 Output</div>
-  <div id="outLog"></div>
+<div id="vStudio" class="hide">
+  <div id="stTop"><button onclick="closeStudio()">← Keluar</button><button onclick="stSaveMap()">Simpan</button><button onclick="openPublishModal()">🚀 Publish</button><button onclick="openPublishItemModal()">🧢 Item</button></div>
+  <div id="stTool"><button onclick="addStPart('box')">🧊 Part</button><button onclick="addStPart('sphere')">⚪ Bola</button><button onclick="addStPart('floor')">🟩 Lantai</button><button onclick="addStPart('spawn')">🌱 Spawn</button></div>
+  <div id="stBody">
+    <div id="stLeft"><div id="stExplorer"></div></div>
+    <div id="stCenter"><canvas id="stc"></canvas></div>
+    <div id="stRight"><div id="stProps"></div></div>
+  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="studio.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
- <script src="studio-bridge.js"></script> 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+<script src="avatar.js"></script>
+<script src="world.js"></script>
+<script src="studio.js"></script>
+<script src="play.js"></script>
+<script>
+// Tombol Buat → link MediaFire (ganti dengan link lo)
+const STUDIO_URL = "https://www.mediafire.com/folder/xxxxxxx/ROXBOX_STUDIO";
+function openStudioLink(){
+  window.open(STUDIO_URL, "_blank");
+}
+</script>
 </body></html>
