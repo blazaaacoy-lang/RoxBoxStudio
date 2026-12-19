@@ -1,5 +1,6 @@
-// ============ BUILDERY STUDIO LITE — FULL (potongan 1-4 + publish sync) ============
-const ST={scene:null,camera:null,renderer:null,raycaster:null,parts:[],selected:null,clipboard:null,tool:"select",playing:false,player:null,playerYaw:0,playerPitch:.35,joy:{x:0,y:0},joyActive:false,btnJump:false,camAngle:0,camDrag:false,camLastX:0,gyroEnabled:false,gyroYaw:0,gyroPitch:0,canvas:null,orientationLocked:false};
+// ============ studio.js — Buildery Studio Lite (core) ============
+const ST={scene:null,camera:null,renderer:null,raycaster:null,parts:[],selected:null,clipboard:null,tool:"select",playing:false,player:null,playerYaw:0,playerPitch:.35,joy:{x:0,y:0},joyActive:false,btnJump:false,camAngle:0,camDrag:false,camLastX:0,gyroEnabled:false,gyroYaw:0,gyroPitch:0,canvas:null,orientationLocked:false,guis:[],selGui:null};
+let stAuth=null,stDb=null,stUser=null,stUserData=null,partCounter=0;
 
 async function requestLandscape(){try{if(screen.orientation&&screen.orientation.lock){await screen.orientation.lock("landscape");ST.orientationLocked=true;log("info","Mode nyaman: landscape");}}catch(e){}}
 window.addEventListener("click",function _o(){requestLandscape();window.removeEventListener("click",_o)},{once:true});
@@ -53,7 +54,6 @@ function stPickPart(e){
  if(hits.length&&hits[0].object.userData&&hits[0].object.userData.id)stSelect(hits[0].object);
 }
 
-let partCounter=0;
 function stAddPart(type){
  stInit();partCounter++;
  const id="p"+Date.now()+"_"+partCounter;let geo,color=0x3a86ff;
@@ -62,9 +62,10 @@ function stAddPart(type){
  else if(type==="cone"){geo=new THREE.ConeGeometry(1.2,2.4,16);color=0xff9800}
  else if(type==="floor"){geo=new THREE.BoxGeometry(8,.3,8);color=0x4caf50}
  else if(type==="spawn"){geo=new THREE.BoxGeometry(3,.3,3);color=0x18a957}
+ else if(type==="seat"){geo=new THREE.BoxGeometry(2,.4,2);color=0x8d6e63}
  else geo=new THREE.BoxGeometry(2,2,2);
  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color}));
- m.position.set((Math.random()-.5)*6,type==="floor"?-.1:1,(Math.random()-.5)*6);
+ m.position.set((Math.random()-.5)*6,type==="floor"?-.1:type==="seat"?.2:1,(Math.random()-.5)*6);
  m.userData={id,name:(type==="spawn"?"SpawnLocation":type[0].toUpperCase()+type.slice(1)+" "+partCounter),type,anchored:true,cancollide:true,script:""};
  ST.scene.add(m);ST.parts.push(m);stSelect(m);stRenderExplorer();
  log("log","Tambah: "+m.userData.name);
@@ -76,7 +77,7 @@ function stRenderExplorer(){
  ST.parts.forEach(p=>{html+=`<div class="exp-node${p===ST.selected?" sel":""}" onclick="stSelectById('${p.userData.id}')">${esc(p.userData.name)}</div>`});
  el.innerHTML=html;
 }
-function stSelectById(id){const p=ST.parts.find(x=>x.userData.id===id);if(p)stSelect(p)}
+function stSelectById(id){const p=ST.parts.find(x=>x.userData&&x.userData.id===id);if(p)stSelect(p)}
 function stSelect(p){ST.selected=p;stRenderExplorer();stRenderProps()}
 
 function stRenderProps(){
@@ -95,7 +96,7 @@ function stRenderProps(){
  html+=`<div class="prop-row"><label>Anchored</label><input type="checkbox" ${u.anchored?"checked":""} onchange="stSet('anchored',this.checked)"></div>`;
  html+=`<div class="prop-row"><label>CanCollide</label><input type="checkbox" ${u.cancollide?"checked":""} onchange="stSet('cancollide',this.checked)"></div>`;
  el.innerHTML=html;
- document.getElementById("scriptBox").value=u.script||"";
+ const sb=document.getElementById("scriptBox");if(sb)sb.value=u.script||"";
 }
 function stSet(k,v){
  const p=ST.selected;if(!p)return;const u=p.userData;
@@ -112,17 +113,15 @@ function stForceRender(){if(!ST.renderer)return;stResize();ST.renderer.render(ST
 setInterval(stForceRender,1000);
 window.addEventListener("orientationchange",()=>setTimeout(stForceRender,300));
 
-// tools
 function stSetTool(t){ST.tool=t;document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("on",b.dataset.tool===t));log("info","Tool: "+t)}
 function stCopy(){if(!ST.selected)return log("warn","Pilih part");ST.clipboard=ST.selected;log("log","Copy: "+ST.selected.userData.name)}
 function stPaste(){if(!ST.clipboard)return log("warn","Clipboard kosong");stInit();const src=ST.clipboard,clone=src.clone();clone.material=src.material.clone();clone.userData={...src.userData,id:"p"+Date.now()+"_"+(++partCounter),name:src.userData.name+" Copy"};clone.position.x+=2;ST.scene.add(clone);ST.parts.push(clone);stSelect(clone);stRenderExplorer();log("log","Paste: "+clone.userData.name)}
 function stDup(){if(!ST.selected)return log("warn","Pilih part");ST.clipboard=ST.selected;stPaste()}
-function stDelete(){if(!ST.selected)return log("warn","Pilih part");const p=ST.selected;if(p.userData.id==="base"||p.userData.id==="spawn")return log("warn","Gak bisa dihapus");ST.scene.remove(p);ST.parts=ST.parts.filter(x=>x!==p);ST.selected=null;stRenderExplorer();stRenderProps();log("log","Hapus part")}
+function stDelete(){if(ST.selGui&&typeof window.stDeleteGui==="function"){window.stDeleteGui();return}if(!ST.selected)return log("warn","Pilih part");const p=ST.selected;if(p.userData.id==="base"||p.userData.id==="spawn")return log("warn","Gak bisa dihapus");ST.scene.remove(p);ST.parts=ST.parts.filter(x=>x!==p);ST.selected=null;stRenderExplorer();stRenderProps();log("log","Hapus part")}
 function stGroup(){if(!ST.selected)return log("warn","Pilih part");const gid="G"+Date.now();ST.selected.userData.group=gid;log("log","Group: "+gid);stRenderExplorer()}
 function stAddFolder(){stInit();partCounter++;const id="f"+Date.now()+"_"+partCounter;ST.parts.push({userData:{id,name:"Folder "+partCounter,type:"folder",isFolder:true}});stRenderExplorer();log("log","Folder ditambah")}
 function stWeld(){if(!ST.selected)return log("warn","Pilih part");ST.selected.userData.welded=true;log("log","Di-weld")}
 
-// partikel
 function stAttachParticle(mesh,type){
  const group=new THREE.Group();mesh.add(group);
  const color=type==="fire"?0xff5500:type==="smoke"?0x888888:0x00d4ff;
@@ -131,7 +130,6 @@ function stAttachParticle(mesh,type){
 }
 function stUpdateParticles(dt){ST.parts.forEach(m=>{const pt=m.userData&&m.userData.particle;if(!pt)return;pt.group.children.forEach(p=>{p.userData.life-=dt;p.position.y+=p.userData.vy;p.scale.setScalar(Math.max(.1,p.userData.life));if(p.userData.life<=0){p.userData.life=1;p.position.set((Math.random()-.5)*1.2,0,(Math.random()-.5)*1.2)}})})}
 
-// play
 function stBindPlayControls(){
  const joy=document.getElementById("joy"),knob=document.getElementById("knob");if(!joy||!knob)return;
  let active=false;
@@ -167,31 +165,67 @@ function stTogglePlay(){
  else{btn.textContent="▶ Play";btn.classList.remove("playing");ui.classList.add("hide");if(ST.player){ST.scene.remove(ST.player);ST.player=null};log("info","⏹ Stop")}
 }
 
-// save / load / export / import
-function stSerialize(){return ST.parts.filter(p=>!p.userData.isFolder&&p.userData.id!=="base"&&p.userData.id!=="spawn").map(p=>({id:p.userData.id,name:p.userData.name,type:p.userData.type,color:"#"+p.material.color.getHexString(),x:p.position.x,y:p.position.y,z:p.position.z,rx:p.rotation.x,ry:p.rotation.y,rz:p.rotation.z,s:p.scale.x,anchored:p.userData.anchored,cancollide:p.userData.cancollide,script:p.userData.script||"",spin:p.userData.spin||0}))}
-function stDeserialize(arr){ST.parts.filter(p=>p.userData.id!=="base"&&p.userData.id!=="spawn").forEach(p=>ST.scene.remove(p));ST.parts=ST.parts.filter(p=>p.userData.id==="base"||p.userData.id==="spawn");ST.selected=null;(arr||[]).forEach(d=>{const geo=d.type==="sphere"?new THREE.SphereGeometry(1.2,16,16):d.type==="cylinder"?new THREE.CylinderGeometry(1,1,2,16):d.type==="cone"?new THREE.ConeGeometry(1.2,2.4,16):new THREE.BoxGeometry(2,2,2);const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:new THREE.Color(d.color||"#3a86ff")}));m.position.set(d.x||0,d.y||1,d.z||0);m.rotation.set(d.rx||0,d.ry||0,d.rz||0);if(d.s)m.scale.set(d.s,d.s,d.s);m.userData={id:d.id,name:d.name,type:d.type,anchored:d.anchored!==false,cancollide:d.cancollide!==false,script:d.script||"",spin:d.spin||0};ST.scene.add(m);ST.parts.push(m)});stRenderExplorer();stRenderProps()}
+function stSerialize(){
+ return ST.parts.filter(p=>p.userData&&!p.userData.isFolder&&p.userData.id!=="base"&&p.userData.id!=="spawn").map(p=>({
+  id:p.userData.id,name:p.userData.name,type:p.userData.type,
+  color:"#"+p.material.color.getHexString(),
+  x:p.position.x,y:p.position.y,z:p.position.z,
+  rx:p.rotation.x,ry:p.rotation.y,rz:p.rotation.z,
+  s:p.scale.x,anchored:p.userData.anchored,cancollide:p.userData.cancollide,
+  script:p.userData.script||"",spin:p.userData.spin||0
+ }));
+}
+function stDeserialize(arr){
+ ST.parts.filter(p=>p.userData&&p.userData.id!=="base"&&p.userData.id!=="spawn").forEach(p=>ST.scene.remove(p));
+ ST.parts=ST.parts.filter(p=>p.userData&&(p.userData.id==="base"||p.userData.id==="spawn"));
+ ST.selected=null;
+ (arr||[]).forEach(d=>{
+  if(!d||d.type==="gui")return;
+  const geo=d.type==="sphere"?new THREE.SphereGeometry(1.2,16,16):d.type==="cylinder"?new THREE.CylinderGeometry(1,1,2,16):d.type==="cone"?new THREE.ConeGeometry(1.2,2.4,16):new THREE.BoxGeometry(2,2,2);
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:new THREE.Color(d.color||"#3a86ff")}));
+  m.position.set(d.x||0,d.y||1,d.z||0);m.rotation.set(d.rx||0,d.ry||0,d.rz||0);
+  if(d.s)m.scale.set(d.s,d.s,d.s);
+  m.userData={id:d.id,name:d.name,type:d.type,anchored:d.anchored!==false,cancollide:d.cancollide!==false,script:d.script||"",spin:d.spin||0};
+  ST.scene.add(m);ST.parts.push(m);
+ });
+ stRenderExplorer();stRenderProps();
+}
 function stSave(){localStorage.setItem("buildery_map",JSON.stringify(stSerialize()));log("log","Map disimpan")}
 function stLoad(){const raw=localStorage.getItem("buildery_map");if(!raw)return log("warn","Belum ada map");try{stDeserialize(JSON.parse(raw));log("log","Map dimuat")}catch(e){log("err","Gagal: "+e.message)}}
 function stExport(){const blob=new Blob([JSON.stringify(stSerialize())],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="buildery_map.json";a.click();log("log","Export map")}
 function stImportPrompt(){const inp=document.createElement("input");inp.type="file";inp.accept=".json";inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{stDeserialize(JSON.parse(r.result));log("log","Import berhasil")}catch(e){log("err","Import gagal: "+e.message)}};r.readAsText(f)};inp.click()}
 function stNew(){if(!confirm("Hapus semua part?"))return;stDeserialize([]);log("log","Map baru")}
 
-// FIREBASE + LOGIN + PUBLISH
-let stAuth=null,stDb=null,stUser=null,stUserData=null;
-const toEmailSt=n=>n.toLowerCase().replace(/[^a-z0-9]/g,"")+"@roxbox.app";
 function stInitFirebase(){
  if(typeof firebase==="undefined")return log("warn","Firebase belum dimuat");
  stAuth=firebase.auth();stDb=firebase.database();
- stAuth.onAuthStateChanged(async u=>{if(u){stUser=u;const snap=await stDb.ref("users/"+u.uid).get();stUserData=snap.exists()?snap.val():{name:"Player",verified:false};log("info","Login: "+stUserData.name)}else{stUser=null;stUserData=null}});
+ window.ST_AUTH=stAuth;window.ST_DB=stDb;
+ stAuth.onAuthStateChanged(async u=>{
+  if(u){
+   stUser=u;window.ST_USER=u;
+   const snap=await stDb.ref("users/"+u.uid).get();
+   stUserData=snap.exists()?snap.val():{name:"Player",verified:false};
+   window.ST_USERDATA=stUserData;
+   log("info","Login: "+stUserData.name);
+   if(typeof updateLoginBtn==="function")updateLoginBtn();
+  }else{stUser=null;stUserData=null;window.ST_USER=null;window.ST_USERDATA=null}
+ });
 }
+const toEmailSt=n=>n.toLowerCase().replace(/[^a-z0-9]/g,"")+"@roxbox.app";
 function stOpenLogin(){
  if(stUser)return log("info","Udah login: "+stUserData.name);
- const nm=prompt("Nama akun (sama RoxBox):");if(!nm)return;const pw=prompt("Password:");if(!pw)return;
- stAuth.signInWithEmailAndPassword(toEmailSt(nm),pw).then(()=>log("log","Login OK")).catch(e=>log("err","Login gagal: "+e.message));
+ const nm=prompt("Nama akun (sama RoxBox):");if(!nm)return;
+ const pw=prompt("Password:");if(!pw)return;
+ stAuth.signInWithEmailAndPassword(toEmailSt(nm),pw)
+  .then(()=>log("log","Login OK"))
+  .catch(e=>log("err","Login gagal: "+e.message));
 }
 function stPublishGame(){
  if(!stUser)return alert("Login dulu!");
- const nm=prompt("Nama Game:");if(!nm)return;const desc=prompt("Deskripsi:")||"";const genre=prompt("Genre:")||"Sandbox";
+ const nm=prompt("Nama Game:");if(!nm)return;
+ const desc=prompt("Deskripsi:")||"";
+ const genre=prompt("Genre:")||"Sandbox";
+ const age=prompt("Umur minimal (Semua/13/18):")||"Semua";
  stForceRender();let thumb="";try{thumb=ST.renderer.domElement.toDataURL("image/jpeg",.6)}catch(e){}
  const map=stSerialize();const gid="g"+Date.now();
  stDb.ref("games/"+gid).set({
@@ -199,14 +233,15 @@ function stPublishGame(){
   creator:stUserData.name||"Player",
   creatorUid:stUser.uid,
   creatorVerified:!!stUserData.verified,
-  rating:80,active:1,visits:0,genre,
+  rating:80,active:1,visits:0,genre,age,
   created:new Date().toLocaleDateString("en-US"),
   updated:new Date().toLocaleDateString("en-US"),
-  maxPlayers:10,servers:{main:{players:1}},map
- }).then(()=>{log("log","🚀 Dipublish ke games/"+gid);alert("Game dipublish! Cek Beranda RoxBox.")}).catch(e=>log("err","Gagal: "+e.message));
+  maxPlayers:10,servers:{main:{players:1}},map,private:false
+ }).then(()=>{log("log","🚀 Dipublish ke games/"+gid);alert("Game dipublish! Cek Beranda RoxBox.")})
+  .catch(e=>log("err","Gagal: "+e.message));
 }
+function stSaveMap(){if(!stUser)return alert("Login dulu");if(!ST.selected&&!confirm("Simpan map?"))return;stPublishGame();}
 
-// TOOLBOX / COMMAND / TEMPLATE
 const ST_TOOLBOX=[{id:"tb_fire",name:"Api",type:"box",color:"#ff5500",size:1.2,effect:"fire"},{id:"tb_smoke",name:"Asap",type:"sphere",color:"#888888",size:1.4,effect:"smoke"},{id:"tb_glow",name:"Kilau",type:"sphere",color:"#00d4ff",size:.8,effect:"glow"},{id:"tb_wood",name:"Kayu",type:"box",color:"#8b5a2b",size:1.5},{id:"tb_metal",name:"Besi",type:"box",color:"#9aa0a6",size:1.2},{id:"tb_tree",name:"Pohon",type:"cone",color:"#2e7d32",size:2.2}];
 function stOpenToolbox(){
  const box=document.createElement("div");box.id="toolboxModal";box.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:14px";
@@ -216,9 +251,8 @@ function stOpenToolbox(){
 }
 function stAddFromToolbox(id){const t=ST_TOOLBOX.find(x=>x.id===id);if(!t)return;stInit();partCounter++;const geo=t.type==="sphere"?new THREE.SphereGeometry(t.size,16,16):t.type==="cone"?new THREE.ConeGeometry(t.size,t.size*2,16):new THREE.BoxGeometry(t.size,t.size,t.size);const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:new THREE.Color(t.color)}));m.position.set((Math.random()-.5)*6,t.size*.5,(Math.random()-.5)*6);m.userData={id:"p"+Date.now()+"_"+partCounter,name:t.name,type:t.type,anchored:true,cancollide:true,script:"",spin:t.effect==="glow"?1.5:0};ST.scene.add(m);ST.parts.push(m);if(t.effect==="fire"||t.effect==="smoke"||t.effect==="glow")stAttachParticle(m,t.effect);stSelect(m);stRenderExplorer();log("log","Toolbox: "+t.name)}
 function stOpenCommand(){const c=prompt("Command: /add box, /color #ff0000, /clear, /save, /load");if(!c)return;stRunCommand(c.trim())}
-function stRunCommand(c){const p=c.split(" "),cmd=p[0].toLowerCase();if(cmd==="/add")stAddPart(p[1]||"box");else if(cmd==="/color"&&ST.selected)stSet("color",p[1]||"#ff0000");else if(cmd==="/clear"){ST.parts.filter(x=>x.userData.id!=="base"&&x.userData.id!=="spawn").forEach(x=>ST.scene.remove(x));ST.parts=ST.parts.filter(x=>x.userData.id==="base"||x.userData.id==="spawn");ST.selected=null;stRenderExplorer();stRenderProps()}else if(cmd==="/save")stSave();else if(cmd==="/load")stLoad();else log("warn","Command tak dikenal: "+cmd)}
+function stRunCommand(c){const p=c.split(" "),cmd=p[0].toLowerCase();if(cmd==="/add")stAddPart(p[1]||"box");else if(cmd==="/color"&&ST.selected)stSet("color",p[1]||"#ff0000");else if(cmd==="/clear"){ST.parts.filter(x=>x.userData&&x.userData.id!=="base"&&x.userData.id!=="spawn").forEach(x=>ST.scene.remove(x));ST.parts=ST.parts.filter(x=>x.userData&&(x.userData.id==="base"||x.userData.id==="spawn"));ST.selected=null;stRenderExplorer();stRenderProps()}else if(cmd==="/save")stSave();else if(cmd==="/load")stLoad();else log("warn","Command tak dikenal: "+cmd)}
 
-// INJECT BUTTONS
 function stInject(){const top=document.getElementById("topbar"),tools=document.getElementById("tools");
  if(top&&!document.getElementById("stBtnLogin")){const b=document.createElement("button");b.id="stBtnLogin";b.className="tbtn";b.textContent="🔑 Login";b.onclick=stOpenLogin;top.appendChild(b);const p=document.createElement("button");p.id="stBtnPub";p.className="tbtn";p.textContent="🚀 Publish";p.onclick=stPublishGame;top.appendChild(p)}
  if(tools&&!document.getElementById("stBtnTb")){const b1=document.createElement("button");b1.id="stBtnTb";b1.className="tool";b1.innerHTML="🧰<br>Toolbox";b1.onclick=stOpenToolbox;tools.appendChild(b1);const b2=document.createElement("button");b2.id="stBtnCmd";b2.className="tool";b2.innerHTML=">_<br>Command";b2.onclick=stOpenCommand;tools.appendChild(b2)}
