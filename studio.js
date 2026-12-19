@@ -160,9 +160,21 @@ function stCreatePlayerChar(){
  const legR=legL.clone();legR.position.x=.3;g.add(body,head,legL,legR);g.position.set(0,0,0);ST.scene.add(g);ST.player=g;ST.playerYaw=0;ST.playerPitch=.35;
 }
 function stTogglePlay(){
- stInit();ST.playing=!ST.playing;const btn=document.getElementById("btnPlay"),ui=document.getElementById("playUI");
- if(ST.playing){btn.textContent="⏹ Stop";btn.classList.add("playing");ui.classList.remove("hide");stCreatePlayerChar();log("info","▶ Play")}
- else{btn.textContent="▶ Play";btn.classList.remove("playing");ui.classList.add("hide");if(ST.player){ST.scene.remove(ST.player);ST.player=null};log("info","⏹ Stop")}
+ stInit();ST.playing=!ST.playing;
+ const btn=document.getElementById("btnPlay"),ui=document.getElementById("playUI"),out=document.getElementById("output");
+ if(ST.playing){
+  btn.textContent="⏹ Stop";btn.classList.add("playing");
+  if(ui)ui.classList.remove("hide");
+  if(out)out.classList.add("show");
+  stCreatePlayerChar();
+  log("info","▶ Play");
+ }else{
+  btn.textContent="▶ Play";btn.classList.remove("playing");
+  if(ui)ui.classList.add("hide");
+  if(out)out.classList.remove("show");
+  if(ST.player){ST.scene.remove(ST.player);ST.player=null}
+  log("info","⏹ Stop");
+ }
 }
 
 function stSerialize(){
@@ -208,17 +220,18 @@ function stInitFirebase(){
    window.ST_USERDATA=stUserData;
    log("info","Login: "+stUserData.name);
    if(typeof updateLoginBtn==="function")updateLoginBtn();
-  }else{stUser=null;stUserData=null;window.ST_USER=null;window.ST_USERDATA=null}
+  }else{stUser=null;stUserData=null;window.ST_USER=null;window.ST_USERDATA=null;if(typeof updateLoginBtn==="function")updateLoginBtn();}
  });
 }
 const toEmailSt=n=>n.toLowerCase().replace(/[^a-z0-9]/g,"")+"@roxbox.app";
 function stOpenLogin(){
  if(stUser)return log("info","Udah login: "+stUserData.name);
+ if(typeof openLoginModal==="function")return openLoginModal();
  const nm=prompt("Nama akun (sama RoxBox):");if(!nm)return;
  const pw=prompt("Password:");if(!pw)return;
  stAuth.signInWithEmailAndPassword(toEmailSt(nm),pw)
   .then(()=>log("log","Login OK"))
-  .catch(e=>log("err","Login gagal: "+e.message));
+  .catch(e=>log("err","Login gagal: "+e.code+" — "+e.message));
 }
 function stPublishGame(){
  if(!stUser)return alert("Login dulu!");
@@ -240,7 +253,7 @@ function stPublishGame(){
  }).then(()=>{log("log","🚀 Dipublish ke games/"+gid);alert("Game dipublish! Cek Beranda RoxBox.")})
   .catch(e=>log("err","Gagal: "+e.message));
 }
-function stSaveMap(){if(!stUser)return alert("Login dulu");if(!ST.selected&&!confirm("Simpan map?"))return;stPublishGame();}
+function stSaveMap(){if(!stUser)return alert("Login dulu");stPublishGame();}
 
 const ST_TOOLBOX=[{id:"tb_fire",name:"Api",type:"box",color:"#ff5500",size:1.2,effect:"fire"},{id:"tb_smoke",name:"Asap",type:"sphere",color:"#888888",size:1.4,effect:"smoke"},{id:"tb_glow",name:"Kilau",type:"sphere",color:"#00d4ff",size:.8,effect:"glow"},{id:"tb_wood",name:"Kayu",type:"box",color:"#8b5a2b",size:1.5},{id:"tb_metal",name:"Besi",type:"box",color:"#9aa0a6",size:1.2},{id:"tb_tree",name:"Pohon",type:"cone",color:"#2e7d32",size:2.2}];
 function stOpenToolbox(){
@@ -254,7 +267,7 @@ function stOpenCommand(){const c=prompt("Command: /add box, /color #ff0000, /cle
 function stRunCommand(c){const p=c.split(" "),cmd=p[0].toLowerCase();if(cmd==="/add")stAddPart(p[1]||"box");else if(cmd==="/color"&&ST.selected)stSet("color",p[1]||"#ff0000");else if(cmd==="/clear"){ST.parts.filter(x=>x.userData&&x.userData.id!=="base"&&x.userData.id!=="spawn").forEach(x=>ST.scene.remove(x));ST.parts=ST.parts.filter(x=>x.userData&&(x.userData.id==="base"||x.userData.id==="spawn"));ST.selected=null;stRenderExplorer();stRenderProps()}else if(cmd==="/save")stSave();else if(cmd==="/load")stLoad();else log("warn","Command tak dikenal: "+cmd)}
 
 function stInject(){const top=document.getElementById("topbar"),tools=document.getElementById("tools");
- if(top&&!document.getElementById("stBtnLogin")){const b=document.createElement("button");b.id="stBtnLogin";b.className="tbtn";b.textContent="🔑 Login";b.onclick=stOpenLogin;top.appendChild(b);const p=document.createElement("button");p.id="stBtnPub";p.className="tbtn";p.textContent="🚀 Publish";p.onclick=stPublishGame;top.appendChild(p)}
+ if(top&&!document.getElementById("stBtnPub")){const p=document.createElement("button");p.id="stBtnPub";p.className="tbtn";p.textContent="🚀 Publish";p.onclick=stPublishGame;top.appendChild(p)}
  if(tools&&!document.getElementById("stBtnTb")){const b1=document.createElement("button");b1.id="stBtnTb";b1.className="tool";b1.innerHTML="🧰<br>Toolbox";b1.onclick=stOpenToolbox;tools.appendChild(b1);const b2=document.createElement("button");b2.id="stBtnCmd";b2.className="tool";b2.innerHTML=">_<br>Command";b2.onclick=stOpenCommand;tools.appendChild(b2)}
 }
 window.addEventListener("load",()=>{setTimeout(()=>{stInject();stInitFirebase()},400)});
